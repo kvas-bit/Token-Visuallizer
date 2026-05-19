@@ -1,0 +1,56 @@
+name: TokenVisualizer
+options:
+  bundleIdPrefix: com.kaviantoniovasudeo
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: VTW2TR4T3G
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ENABLE_HARDENED_RUNTIME: YES
+
+targets:
+  TokenVisualizer:
+    type: application
+    platform: macOS
+    sources:
+      - path: TokenVisualizer/Sources
+        type: group
+      - path: TokenVisualizer/Resources
+        type: group
+      - path: Fixtures
+        type: group
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kaviantoniovasudeo.TokenVisualizer
+        INFOPLIST_KEY_NSPrincipalClass: NSApplication
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
+        INFOPLIST_KEY_CFBundleDisplayName: Token Visualizer
+        # CRITICAL: LSUIElement=NO — setting YES breaks MenuBarExtra on macOS 26
+        # Activation policy is set at runtime via AppDelegate
+        INFOPLIST_KEY_LSUIElement: "NO"
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_ENTITLEMENTS: ""
+    dependencies:
+      - framework: SceneKit.framework
+        embed: false
+      - framework: QuartzCore.framework
+        embed: false
+
+  TokenVisualizerTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: TokenVisualizerTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kaviantoniovasudeo.TokenVisualizerTests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: TokenVisualizer
