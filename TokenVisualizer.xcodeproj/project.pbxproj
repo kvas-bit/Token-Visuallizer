@@ -12,6 +12,7 @@
 		2DCB9719C495E7B257E810CD /* TokenVisualizerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC76977A0EC8CCEE2B532BC7 /* TokenVisualizerApp.swift */; };
 		2E783B57855DDC6C95E26361 /* TokenSceneBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8277AC4B50E5889AB2A94946 /* TokenSceneBuilder.swift */; };
 		435987EB3F9098FDA689911A /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB8C5587B5795A8C9CB1548E /* AppModel.swift */; };
+		593F55C226E434ADF3271D61 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CD6C7333A76DE3DEEF9D99E /* AppDelegate.swift */; };
 		5FF6E193CFC815E171E4DADB /* TokenDataPipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C379158862EA55AAF1145BC1 /* TokenDataPipelineTests.swift */; };
 		6A49320C8AFF41C31F995531 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAFE2A8B21FA9ED599E56B63 /* AppTheme.swift */; };
 		9EF8AB1282429A5CE8BE9544 /* TokenDataPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93A115DB1BBFD37383D26FC0 /* TokenDataPipeline.swift */; };
@@ -33,6 +34,7 @@
 		0C3A1BE731D243BDC997A0C1 /* StudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioView.swift; sourceTree = "<group>"; };
 		14D37BB2571C9EDFDEA564FC /* MenuBarRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarRootView.swift; sourceTree = "<group>"; };
 		224E3025302556E50AE65612 /* TokenVisualizer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TokenVisualizer.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6CD6C7333A76DE3DEEF9D99E /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		8277AC4B50E5889AB2A94946 /* TokenSceneBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenSceneBuilder.swift; sourceTree = "<group>"; };
 		93A115DB1BBFD37383D26FC0 /* TokenDataPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenDataPipeline.swift; sourceTree = "<group>"; };
 		C379158862EA55AAF1145BC1 /* TokenDataPipelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenDataPipelineTests.swift; sourceTree = "<group>"; };
@@ -56,6 +58,7 @@
 		1A4C1B903D3987337394D4B5 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				6CD6C7333A76DE3DEEF9D99E /* AppDelegate.swift */,
 				CB8C5587B5795A8C9CB1548E /* AppModel.swift */,
 				EC76977A0EC8CCEE2B532BC7 /* TokenVisualizerApp.swift */,
 			);
@@ -213,6 +216,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				593F55C226E434ADF3271D61 /* AppDelegate.swift in Sources */,
 				435987EB3F9098FDA689911A /* AppModel.swift in Sources */,
 				6A49320C8AFF41C31F995531 /* AppTheme.swift in Sources */,
 				AADEB6064B415307858FAF1C /* DesignTokens.swift in Sources */,
@@ -242,11 +246,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = VTW2TR4T3G;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				INFOPLIST_KEY_LSHumanReadableCopyright = "";
+				INFOPLIST_KEY_LSUIElement = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -281,11 +285,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = VTW2TR4T3G;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				INFOPLIST_KEY_LSHumanReadableCopyright = "";
+				INFOPLIST_KEY_LSUIElement = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

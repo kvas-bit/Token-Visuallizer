@@ -82,7 +82,16 @@ final class AppModel {
 
         let delta = (Double(latest.totalTokens - previous.totalTokens) / Double(previous.totalTokens)) * 100
         let sign = delta >= 0 ? "+" : ""
-        return "\(sign)\(delta.rounded())% vs prior"
+        return "\(sign)\(Int(delta.rounded()))% vs prior"
+    }
+
+    var usageDeltaIsPositive: Bool {
+        let significant = timeline.filter { $0.totalTokens > 0 }
+        guard significant.count >= 2,
+              let latest = significant.last,
+              let previous = significant.dropLast().last,
+              previous.totalTokens > 0 else { return false }
+        return latest.totalTokens > previous.totalTokens
     }
 
     var providerShareText: String {

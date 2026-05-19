@@ -59,13 +59,18 @@ struct StudioView: View {
     }
 
     private var studioHeader: some View {
-        HStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Token Visualizer Studio")
-                    .font(.system(size: 20, weight: .semibold))
-                Text("Tower height = magnitude · strata = task mix · color = provider")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(AppTheme.labelSecondary)
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text("Token Visualizer")
+                        .font(.system(size: 18, weight: .semibold))
+                    Text("Studio")
+                        .font(.system(size: 18, weight: .light))
+                        .foregroundStyle(AppTheme.labelSecondary)
+                }
+                Text(appModel.providerShareText)
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundStyle(AppTheme.labelTertiary)
             }
 
             Spacer()
@@ -73,30 +78,43 @@ struct StudioView: View {
             rangeTabs
             providerTabs
 
-            Button("Controls") { showingControls = true }
-                .buttonStyle(.bordered)
+            Button {
+                showingControls = true
+            } label: {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 13, weight: .medium))
+                    .frame(width: 30, height: 30)
+                    .background(.white.opacity(0.07))
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .help("Data controls")
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 16)
+        .padding(.horizontal, 22)
+        .padding(.vertical, 14)
         .background(AppTheme.surfaceElevated.opacity(0.85))
         .overlay(alignment: .bottom) {
-            Divider().opacity(0.12)
+            Divider().opacity(0.10)
         }
     }
 
     private var sceneBadge: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 5) {
             AppTheme.sectionLabel(appModel.selectedProvider == .all ? "All providers" : appModel.selectedProvider.rawValue)
 
             AppTheme.studioHeroMetric(appModel.totalCostText)
 
-            Text(appModel.taskBreakdownText)
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+            Text("\(appModel.totalTokensText) tokens")
+                .font(.system(size: 12, weight: .medium, design: .monospaced))
                 .foregroundStyle(AppTheme.labelSecondary)
+
+            Text(appModel.taskBreakdownText)
+                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                .foregroundStyle(AppTheme.labelTertiary)
                 .lineLimit(2)
         }
         .padding(14)
-        .background(.black.opacity(0.42))
+        .background(.black.opacity(0.48))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(AppTheme.border, lineWidth: 1)

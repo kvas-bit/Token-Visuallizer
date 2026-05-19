@@ -22,10 +22,10 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kavian.TokenVisualizer
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
-        INFOPLIST_KEY_NSHumanReadableCopyright: ""
-        INFOPLIST_KEY_NSPrincipalClass: NSApplication
+        INFOPLIST_KEY_LSHumanReadableCopyright: ""
+        INFOPLIST_KEY_LSUIElement: YES
         CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: ""
+        DEVELOPMENT_TEAM: VTW2TR4T3G
         ENABLE_HARDENED_RUNTIME: YES
         SWIFT_EMIT_LOC_STRINGS: NO
     scheme:

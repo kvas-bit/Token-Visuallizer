@@ -2,12 +2,16 @@ import SwiftUI
 
 @main
 struct TokenVisualizerApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var appModel = AppModel()
 
     var body: some Scene {
-        MenuBarExtra("Token Visualizer", systemImage: appModel.menuBarSymbolName) {
+        MenuBarExtra {
             MenuBarRootView()
                 .environment(appModel)
+        } label: {
+            Image(systemName: appModel.menuBarSymbolName)
+                .accessibilityLabel("Token Visualizer")
         }
         .menuBarExtraStyle(.window)
 
@@ -16,6 +20,10 @@ struct TokenVisualizerApp: App {
                 .environment(appModel)
                 .frame(minWidth: 1240, minHeight: 700)
         }
+        .defaultLaunchBehavior(.suppressed)
         .windowResizability(.contentSize)
+        .commands {
+            CommandGroup(replacing: .newItem) {}
+        }
     }
 }
