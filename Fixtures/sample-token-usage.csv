@@ -1,0 +1,13 @@
+timestamp,provider,model,input_tokens,output_tokens,cached_tokens,cost,task
+2026-05-19T09:15:00Z,OpenAI,GPT-5.4,48000,62000,9000,2.91,coding
+2026-05-19T11:45:00Z,Anthropic,Sonnet 4.6,32000,28000,12000,1.94,design
+2026-05-19T13:20:00Z,Cursor,Composer 2.5,26000,22000,7000,1.07,orchestration
+2026-05-19T16:05:00Z,Google,Gemini 3.1,21000,17000,6000,0.88,research
+2026-05-18T14:10:00Z,OpenAI,GPT-5.4,74000,98000,16000,4.38,coding
+2026-05-17T10:30:00Z,Anthropic,Sonnet 4.6,65000,54000,19000,3.42,design
+2026-05-16T15:50:00Z,Cursor,Composer 2.5,58000,41000,11000,2.16,orchestration
+2026-05-15T12:40:00Z,Google,Gemini 3.1,43000,39000,13000,1.93,research
+2026-05-10T09:00:00Z,OpenAI,GPT-5.4,96000,121000,27000,5.88,coding
+2026-05-08T18:25:00Z,Anthropic,Sonnet 4.6,89000,72000,22000,4.65,design
+2026-05-07T20:10:00Z,Cursor,Composer 2.5,68000,50000,18000,2.78,orchestration
+2026-05-05T08:50:00Z,Google,Gemini 3.1,59000,47000,16000,2.41,research
