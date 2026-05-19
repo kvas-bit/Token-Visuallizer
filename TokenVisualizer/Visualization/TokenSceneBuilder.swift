@@ -2,97 +2,219 @@ import AppKit
 import SceneKit
 
 enum TokenSceneBuilder {
-    static func build(snapshot: TokenSnapshot, cameraDistance: Double, showsTaskLabels: Bool) -> SCNScene {
+    private static let sculptureNodeName = "sculpture-system"
+    private static let autoRotateActionKey = "auto-rotate"
+
+    static func build(
+        snapshot: TokenSnapshot,
+        cameraDistance: Double,
+        showsTaskLabels: Bool,
+        autoRotate: Bool = true
+    ) -> SCNScene {
         let scene = SCNScene()
-        scene.background.contents = NSColor(calibratedRed: 0.05, green: 0.05, blue: 0.07, alpha: 1.0)
+        scene.background.contents = NSColor(calibratedRed: 0.04, green: 0.04, blue: 0.055, alpha: 1.0)
 
         let cameraNode = SCNNode()
+        cameraNode.name = "main-camera"
         cameraNode.camera = {
             let camera = SCNCamera()
-            camera.fieldOfView = 24
+            camera.fieldOfView = 28
             camera.wantsHDR = true
-            camera.bloomIntensity = 0.18
+            camera.bloomIntensity = 0.14
+            camera.zNear = 0.1
+            camera.zFar = 200
             return camera
         }()
-        cameraNode.position = SCNVector3(0, 3.0, cameraDistance)
-        cameraNode.eulerAngles = SCNVector3(-0.22, 0, 0)
+        cameraNode.position = SCNVector3(0, 2.8, Float(cameraDistance))
+        cameraNode.eulerAngles = SCNVector3(-0.28, 0, 0)
         scene.rootNode.addChildNode(cameraNode)
 
         scene.rootNode.addChildNode(makeAmbientLight())
         scene.rootNode.addChildNode(makeKeyLight())
         scene.rootNode.addChildNode(makeFillLight())
+        scene.rootNode.addChildNode(makeRimLight())
         scene.rootNode.addChildNode(makePedestal())
-        scene.rootNode.addChildNode(makeProviderSystem(snapshot: snapshot, showsTaskLabels: showsTaskLabels))
+        scene.rootNode.addChildNode(makeProviderTowers(snapshot: snapshot, showsTaskLabels: showsTaskLabels, autoRotate: autoRotate))
 
         return scene
     }
 
-    private static func makeProviderSystem(snapshot: TokenSnapshot, showsTaskLabels: Bool) -> SCNNode {
+    static func updateCameraDistance(_ distance: Double, in scene: SCNScene?) {
+        guard let cameraNode = scene?.rootNode.childNode(withName: "main-camera", recursively: true) else { return }
+        cameraNode.position.z = CGFloat(distance)
+    }
+
+    static func setAutoRotate(_ enabled: Bool, in scene: SCNScene?) {
+        guard let sculpture = scene?.rootNode.childNode(withName: sculptureNodeName, recursively: false) else { return }
+        sculpture.removeAction(forKey: autoRotateActionKey)
+        if enabled {
+            sculpture.runAction(.repeatForever(.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: 90)), forKey: autoRotateActionKey)
+        }
+    }
+
+    static func resetCamera(in scene: SCNScene?, distance: Double) {
+        guard let cameraNode = scene?.rootNode.childNode(withName: "main-camera", recursively: true) else { return }
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0.35
+        cameraNode.position = SCNVector3(0, 2.8, Float(distance))
+        cameraNode.eulerAngles = SCNVector3(-0.28, 0, 0)
+        SCNTransaction.commit()
+
+        if let sculpture = scene?.rootNode.childNode(withName: sculptureNodeName, recursively: false) {
+            SCNTransaction.begin()
+            SCNTransaction.animationDuration = 0.35
+            sculpture.eulerAngles = SCNVector3Zero
+            SCNTransaction.commit()
+        }
+    }
+
+    private static func makeProviderTowers(snapshot: TokenSnapshot, showsTaskLabels: Bool, autoRotate: Bool) -> SCNNode {
         let container = SCNNode()
+        container.name = sculptureNodeName
+
         let summaries = snapshot.providerSummaries
-        let latestPoint = snapshot.timeline.last
-        let latestByProvider = Dictionary(uniqueKeysWithValues: latestPoint?.providerUsages.map { ($0.provider, $0.tokens) } ?? [])
-        let maxLatestTokens = max(latestByProvider.values.max() ?? 0, 1)
+        guard !summaries.isEmpty else { return container }
+
+        let maxTokens = max(summaries.map(\.tokens).max() ?? 1, 1)
+        let spacing: Float = 1.65
+        let totalWidth = Float(summaries.count - 1) * spacing
+        let startX = -totalWidth / 2
 
         for (index, summary) in summaries.enumerated() {
-            let recentRatio = Double(latestByProvider[summary.provider] ?? 0) / Double(maxLatestTokens)
-            let orbitRadius = Float(1.55 + Double(index) * 0.72 + (1.0 - recentRatio) * 0.35)
-            let angle = (Double(index) / Double(max(summaries.count, 1))) * (.pi * 2) - .pi / 2
-            let x = Float(cos(angle)) * orbitRadius
-            let z = Float(sin(angle)) * orbitRadius
-
-            let providerNode = makeProviderNode(summary: summary, snapshot: snapshot)
-            providerNode.position = SCNVector3(x, 0, z)
-            container.addChildNode(providerNode)
-
-            let orbitNode = makeOrbitRing(radius: CGFloat(orbitRadius), provider: summary.provider)
-            container.addChildNode(orbitNode)
+            let x = startX + Float(index) * spacing
+            let heightRatio = Double(summary.tokens) / Double(maxTokens)
+            let towerNode = makeTower(for: summary, snapshot: snapshot, heightRatio: heightRatio)
+            towerNode.position = SCNVector3(x, 0, 0)
+            container.addChildNode(towerNode)
 
             if showsTaskLabels {
-                let labelNode = makeProviderLabel(provider: summary.provider)
-                labelNode.position = SCNVector3(x - 0.26, -0.18, z + 0.28)
+                let labelNode = makeTowerLabel(summary: summary, heightRatio: heightRatio)
+                labelNode.position = SCNVector3(x, 0, 0.72)
                 container.addChildNode(labelNode)
             }
         }
 
-        container.runAction(.repeatForever(.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: 120)))
+        if autoRotate {
+            container.runAction(.repeatForever(.rotateBy(x: 0, y: CGFloat.pi * 2, z: 0, duration: 90)), forKey: autoRotateActionKey)
+        }
+
         return container
     }
 
-    private static func makeProviderNode(summary: ProviderSummary, snapshot: TokenSnapshot) -> SCNNode {
+    private static func makeTower(for summary: ProviderSummary, snapshot: TokenSnapshot, heightRatio: Double) -> SCNNode {
         let container = SCNNode()
-        let radius = max(0.22, min(CGFloat(summary.cost) / 28.0, 0.92))
-        let providerTasks = taskDistribution(for: summary.provider, in: snapshot)
-        let primaryTask = providerTasks.first?.kind ?? .coding
+        let shape = shapeForProvider(summary.provider)
+        let footprint = footprintSize(for: shape)
+        let maxHeight: CGFloat = 2.4 + CGFloat(heightRatio) * 3.6
+        let taskLayers = taskDistribution(for: summary.provider, in: snapshot)
 
-        let sphere = SCNSphere(radius: radius)
-        sphere.segmentCount = 80
-        sphere.firstMaterial = sphereMaterial(for: summary.provider, task: primaryTask)
-
-        let sphereNode = SCNNode(geometry: sphere)
-        sphereNode.position = SCNVector3(0, Float(radius + 0.12), 0)
-        sphereNode.castsShadow = true
-        container.addChildNode(sphereNode)
-
-        for (index, task) in providerTasks.enumerated() {
-            let ring = SCNTorus(ringRadius: radius + 0.08 + CGFloat(index) * 0.07, pipeRadius: max(0.014, CGFloat(task.share) * 0.11))
-            ring.firstMaterial = ringMaterial(for: summary.provider, task: task.kind)
-
-            let ringNode = SCNNode(geometry: ring)
-            ringNode.position = SCNVector3(0, Float(radius + 0.12), 0)
-            ringNode.eulerAngles.x = .pi / 2
-            container.addChildNode(ringNode)
-        }
-
-        let base = SCNCylinder(radius: radius + 0.22, height: 0.06)
-        base.radialSegmentCount = 80
+        let base = makeFootprintGeometry(shape: shape, width: footprint, depth: footprint)
         base.firstMaterial = baseMaterial(for: summary.provider)
-
         let baseNode = SCNNode(geometry: base)
-        baseNode.position.y = 0.03
+        baseNode.position.y = 0.04
         container.addChildNode(baseNode)
 
+        var currentY: CGFloat = 0.08
+        if taskLayers.isEmpty {
+            let block = makeLayerGeometry(shape: shape, width: footprint * 0.88, depth: footprint * 0.88, height: maxHeight)
+            block.firstMaterial = layerMaterial(for: summary.provider, task: .coding)
+            let node = SCNNode(geometry: block)
+            node.position.y = currentY + maxHeight / 2
+            node.castsShadow = true
+            container.addChildNode(node)
+        } else {
+            for (layerIndex, task) in taskLayers.enumerated() {
+                let layerHeight = max(0.12, maxHeight * CGFloat(task.share))
+                let inset = CGFloat(layerIndex) * 0.04
+                let block = makeLayerGeometry(
+                    shape: shape,
+                    width: footprint * 0.88 - inset,
+                    depth: footprint * 0.88 - inset,
+                    height: layerHeight
+                )
+                block.firstMaterial = layerMaterial(for: summary.provider, task: task.kind)
+
+                let node = SCNNode(geometry: block)
+                node.position.y = currentY + layerHeight / 2
+                node.castsShadow = true
+                container.addChildNode(node)
+
+                let seam = SCNBox(width: footprint * 0.94, height: 0.012, length: footprint * 0.94, chamferRadius: 0)
+                seam.firstMaterial = seamMaterial(for: summary.provider)
+                let seamNode = SCNNode(geometry: seam)
+                seamNode.position.y = currentY
+                container.addChildNode(seamNode)
+
+                currentY += layerHeight
+            }
+        }
+
+        let cap = makeLayerGeometry(shape: shape, width: footprint * 0.72, depth: footprint * 0.72, height: 0.08)
+        cap.firstMaterial = capMaterial(for: summary.provider)
+        let capNode = SCNNode(geometry: cap)
+        capNode.position.y = currentY + 0.04
+        container.addChildNode(capNode)
+
         return container
+    }
+
+    private static func shapeForProvider(_ provider: Provider) -> TokenShape {
+        switch provider {
+        case .openAI: .pillar
+        case .anthropic: .crystalStack
+        case .cursor: .ringedPolyhedron
+        case .google: .shardCluster
+        }
+    }
+
+    private static func footprintSize(for shape: TokenShape) -> CGFloat {
+        switch shape {
+        case .pillar: 0.52
+        case .crystalStack: 0.48
+        case .ringedPolyhedron: 0.50
+        case .shardCluster: 0.46
+        }
+    }
+
+    private static func makeFootprintGeometry(shape: TokenShape, width: CGFloat, depth: CGFloat) -> SCNGeometry {
+        switch shape {
+        case .pillar:
+            return SCNBox(width: width + 0.12, height: 0.08, length: depth + 0.12, chamferRadius: 0.02)
+        case .crystalStack:
+            return SCNCylinder(radius: width * 0.58, height: 0.08)
+        case .ringedPolyhedron:
+            return SCNBox(width: width + 0.08, height: 0.08, length: depth + 0.08, chamferRadius: 0.04)
+        case .shardCluster:
+            return SCNBox(width: width + 0.06, height: 0.08, length: depth + 0.06, chamferRadius: 0.01)
+        }
+    }
+
+    private static func makeLayerGeometry(shape: TokenShape, width: CGFloat, depth: CGFloat, height: CGFloat) -> SCNGeometry {
+        switch shape {
+        case .pillar:
+            return SCNBox(width: width, height: height, length: depth, chamferRadius: 0.015)
+        case .crystalStack:
+            let prism = SCNCylinder(radius: width * 0.52, height: height)
+            prism.radialSegmentCount = 6
+            return prism
+        case .ringedPolyhedron:
+            return SCNBox(width: width, height: height, length: depth, chamferRadius: 0.06)
+        case .shardCluster:
+            return SCNBox(width: width * 0.94, height: height, length: depth * 1.06, chamferRadius: 0.008)
+        }
+    }
+
+    private static func makeTowerLabel(summary: ProviderSummary, heightRatio: Double) -> SCNNode {
+        let text = SCNText(string: summary.provider.monogram, extrusionDepth: 0.04)
+        text.font = NSFont.monospacedSystemFont(ofSize: 0.16, weight: .bold)
+        text.flatness = 0.12
+        text.firstMaterial = labelMaterial()
+
+        let node = SCNNode(geometry: text)
+        node.scale = SCNVector3(0.38, 0.38, 0.38)
+        node.eulerAngles.x = -.pi / 2
+        node.position.y = 0.12 + heightRatio * 0.4
+        return node
     }
 
     private static func taskDistribution(for provider: Provider, in snapshot: TokenSnapshot) -> [(kind: TaskKind, share: Double)] {
@@ -105,46 +227,22 @@ enum TokenSceneBuilder {
                 (kind: task, share: Double(models.reduce(0) { $0 + $1.totalTokens }) / Double(totalTokens))
             }
             .sorted { $0.share > $1.share }
-            .prefix(3)
-            .map { $0 }
-    }
-
-    private static func makeProviderLabel(provider: Provider) -> SCNNode {
-        let text = SCNText(string: provider.monogram, extrusionDepth: 0.06)
-        text.font = NSFont.monospacedSystemFont(ofSize: 0.18, weight: .semibold)
-        text.flatness = 0.16
-        text.firstMaterial = labelMaterial()
-
-        let node = SCNNode(geometry: text)
-        node.scale = SCNVector3(0.42, 0.42, 0.42)
-        node.eulerAngles.x = -.pi / 2
-        return node
-    }
-
-    private static func makeOrbitRing(radius: CGFloat, provider: Provider) -> SCNNode {
-        let orbit = SCNTorus(ringRadius: radius, pipeRadius: 0.004)
-        orbit.firstMaterial = orbitMaterial(for: provider)
-
-        let node = SCNNode(geometry: orbit)
-        node.position.y = 0.02
-        node.eulerAngles.x = .pi / 2
-        return node
     }
 
     private static func makePedestal() -> SCNNode {
-        let pedestal = SCNCylinder(radius: 4.2, height: 0.08)
-        pedestal.radialSegmentCount = 120
+        let pedestal = SCNCylinder(radius: 4.4, height: 0.06)
+        pedestal.radialSegmentCount = 96
 
         let material = SCNMaterial()
         material.lightingModel = .physicallyBased
-        material.diffuse.contents = NSColor(calibratedWhite: 0.06, alpha: 1.0)
-        material.emission.contents = NSColor(calibratedWhite: 0.02, alpha: 1.0)
-        material.roughness.contents = 0.88
-        material.metalness.contents = 0.12
+        material.diffuse.contents = NSColor(calibratedWhite: 0.05, alpha: 1.0)
+        material.emission.contents = NSColor(calibratedWhite: 0.015, alpha: 1.0)
+        material.roughness.contents = 0.92
+        material.metalness.contents = 0.08
         pedestal.firstMaterial = material
 
         let node = SCNNode(geometry: pedestal)
-        node.position.y = -0.04
+        node.position.y = -0.03
         return node
     }
 
@@ -152,8 +250,8 @@ enum TokenSceneBuilder {
         let node = SCNNode()
         let light = SCNLight()
         light.type = .ambient
-        light.intensity = 340
-        light.color = NSColor(calibratedWhite: 0.86, alpha: 1.0)
+        light.intensity = 380
+        light.color = NSColor(calibratedWhite: 0.88, alpha: 1.0)
         node.light = light
         return node
     }
@@ -162,14 +260,14 @@ enum TokenSceneBuilder {
         let node = SCNNode()
         let light = SCNLight()
         light.type = .directional
-        light.intensity = 1150
-        light.color = NSColor(calibratedWhite: 0.96, alpha: 1.0)
+        light.intensity = 1050
+        light.color = NSColor(calibratedWhite: 0.98, alpha: 1.0)
         light.castsShadow = true
         light.shadowMode = .deferred
-        light.shadowRadius = 6
-        light.shadowSampleCount = 20
+        light.shadowRadius = 5
+        light.shadowSampleCount = 16
         node.light = light
-        node.eulerAngles = SCNVector3(-.pi / 3.1, -.pi / 5.2, 0)
+        node.eulerAngles = SCNVector3(-.pi / 3.0, -.pi / 4.5, 0)
         return node
     }
 
@@ -177,54 +275,67 @@ enum TokenSceneBuilder {
         let node = SCNNode()
         let light = SCNLight()
         light.type = .omni
-        light.intensity = 220
-        light.color = NSColor(calibratedRed: 0.45, green: 0.48, blue: 0.62, alpha: 1.0)
+        light.intensity = 260
+        light.color = NSColor(calibratedRed: 0.42, green: 0.46, blue: 0.62, alpha: 1.0)
         node.light = light
-        node.position = SCNVector3(0, 1.8, 5.8)
+        node.position = SCNVector3(-2.5, 2.2, 4.5)
         return node
     }
 
-    private static func sphereMaterial(for provider: Provider, task: TaskKind) -> SCNMaterial {
+    private static func makeRimLight() -> SCNNode {
+        let node = SCNNode()
+        let light = SCNLight()
+        light.type = .directional
+        light.intensity = 420
+        light.color = NSColor(calibratedWhite: 0.92, alpha: 1.0)
+        node.light = light
+        node.eulerAngles = SCNVector3(-.pi / 5.5, .pi / 2.8, 0)
+        return node
+    }
+
+    private static func layerMaterial(for provider: Provider, task: TaskKind) -> SCNMaterial {
         let material = SCNMaterial()
         material.lightingModel = .physicallyBased
         material.diffuse.contents = provider.accentNSColor
-        material.emission.contents = provider.accentNSColor.withAlphaComponent(0.20)
-        material.roughness.contents = max(0.12, task.roughnessValue * 0.72)
-        material.metalness.contents = min(1.0, task.metalnessValue * 0.92)
-        return material
-    }
-
-    private static func ringMaterial(for provider: Provider, task: TaskKind) -> SCNMaterial {
-        let material = SCNMaterial()
-        material.lightingModel = .physicallyBased
-        material.diffuse.contents = provider.accentNSColor.withAlphaComponent(0.92)
-        material.emission.contents = provider.accentNSColor.withAlphaComponent(0.28)
-        material.roughness.contents = max(0.04, task.roughnessValue * 0.56)
-        material.metalness.contents = min(1.0, 0.32 + task.metalnessValue * 0.56)
+        material.emission.contents = provider.accentNSColor.withAlphaComponent(0.12 + task.metalnessValue * 0.08)
+        material.roughness.contents = max(0.06, task.roughnessValue * 0.78)
+        material.metalness.contents = min(1.0, task.metalnessValue * 0.88)
         return material
     }
 
     private static func baseMaterial(for provider: Provider) -> SCNMaterial {
         let material = SCNMaterial()
         material.lightingModel = .physicallyBased
-        material.diffuse.contents = NSColor(calibratedWhite: 0.08, alpha: 1.0)
-        material.emission.contents = provider.accentNSColor.withAlphaComponent(0.16)
-        material.roughness.contents = 0.48
-        material.metalness.contents = 0.20
+        material.diffuse.contents = NSColor(calibratedWhite: 0.07, alpha: 1.0)
+        material.emission.contents = provider.accentNSColor.withAlphaComponent(0.18)
+        material.roughness.contents = 0.55
+        material.metalness.contents = 0.22
         return material
     }
 
-    private static func orbitMaterial(for provider: Provider) -> SCNMaterial {
+    private static func capMaterial(for provider: Provider) -> SCNMaterial {
+        let material = SCNMaterial()
+        material.lightingModel = .physicallyBased
+        material.diffuse.contents = provider.accentNSColor.withAlphaComponent(0.95)
+        material.emission.contents = provider.accentNSColor.withAlphaComponent(0.32)
+        material.roughness.contents = 0.08
+        material.metalness.contents = 0.72
+        return material
+    }
+
+    private static func seamMaterial(for provider: Provider) -> SCNMaterial {
         let material = SCNMaterial()
         material.lightingModel = .constant
-        material.diffuse.contents = provider.accentNSColor.withAlphaComponent(0.20)
+        material.diffuse.contents = provider.accentNSColor.withAlphaComponent(0.35)
+        material.emission.contents = provider.accentNSColor.withAlphaComponent(0.12)
         return material
     }
 
     private static func labelMaterial() -> SCNMaterial {
         let material = SCNMaterial()
         material.lightingModel = .constant
-        material.diffuse.contents = NSColor(calibratedWhite: 0.92, alpha: 1.0)
+        material.diffuse.contents = NSColor(calibratedWhite: 0.94, alpha: 1.0)
+        material.emission.contents = NSColor(calibratedWhite: 0.35, alpha: 1.0)
         return material
     }
 }

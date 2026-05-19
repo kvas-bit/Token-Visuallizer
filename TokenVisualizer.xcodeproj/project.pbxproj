@@ -13,6 +13,7 @@
 		2E783B57855DDC6C95E26361 /* TokenSceneBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8277AC4B50E5889AB2A94946 /* TokenSceneBuilder.swift */; };
 		435987EB3F9098FDA689911A /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB8C5587B5795A8C9CB1548E /* AppModel.swift */; };
 		5FF6E193CFC815E171E4DADB /* TokenDataPipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C379158862EA55AAF1145BC1 /* TokenDataPipelineTests.swift */; };
+		6A49320C8AFF41C31F995531 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAFE2A8B21FA9ED599E56B63 /* AppTheme.swift */; };
 		9EF8AB1282429A5CE8BE9544 /* TokenDataPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93A115DB1BBFD37383D26FC0 /* TokenDataPipeline.swift */; };
 		AADEB6064B415307858FAF1C /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = D19123C1BAC2F6B3DB42EF43 /* DesignTokens.swift */; };
 		D539F14FCA45BE5F30C6660E /* VisualizationSceneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D84942782A231167966110EE /* VisualizationSceneView.swift */; };
@@ -39,6 +40,7 @@
 		CB8C5587B5795A8C9CB1548E /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		D19123C1BAC2F6B3DB42EF43 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
 		D84942782A231167966110EE /* VisualizationSceneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualizationSceneView.swift; sourceTree = "<group>"; };
+		DAFE2A8B21FA9ED599E56B63 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 		EC76977A0EC8CCEE2B532BC7 /* TokenVisualizerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenVisualizerApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -119,6 +121,7 @@
 		EFD7311886A076EFECF2F1B6 /* UI */ = {
 			isa = PBXGroup;
 			children = (
+				DAFE2A8B21FA9ED599E56B63 /* AppTheme.swift */,
 				D19123C1BAC2F6B3DB42EF43 /* DesignTokens.swift */,
 			);
 			path = UI;
@@ -211,6 +214,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				435987EB3F9098FDA689911A /* AppModel.swift in Sources */,
+				6A49320C8AFF41C31F995531 /* AppTheme.swift in Sources */,
 				AADEB6064B415307858FAF1C /* DesignTokens.swift in Sources */,
 				1E033D98AC92B4CE5D950775 /* MenuBarRootView.swift in Sources */,
 				1905506AFF0BC19764000B99 /* StudioView.swift in Sources */,

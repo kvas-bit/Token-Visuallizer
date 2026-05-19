@@ -13,25 +13,27 @@ struct StudioView: View {
             studioHeader
 
             HSplitView {
-                VisualizationSceneView(snapshot: appModel.snapshot, cameraDistance: 17, showsTaskLabels: true, allowsCameraControl: true)
-                    .id(appModel.selectedProvider)
-                    .background(
-                        LinearGradient(
-                            colors: [Color(red: 0.05, green: 0.05, blue: 0.07), Color(red: 0.03, green: 0.03, blue: 0.04)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
+                ZStack(alignment: .topLeading) {
+                    InteractiveVisualizationScene(
+                        snapshot: appModel.snapshot,
+                        defaultCameraDistance: 17,
+                        showsTaskLabels: true,
+                        allowsCameraControl: true,
+                        showsControls: true,
+                        showsAutoRotate: true
                     )
-                    .overlay(alignment: .topLeading) {
-                        sceneBadge
-                            .padding(20)
-                    }
+                    .id(appModel.selectedProvider)
+                    .background(AppTheme.canvasGradient())
+
+                    sceneBadge
+                        .padding(20)
+                }
+                .frame(minWidth: 560)
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 20) {
                         UsageTimelinePanel()
                             .environment(appModel)
-
                         providerPanel
                         taskPanel
                         modelsPanel
@@ -39,12 +41,12 @@ struct StudioView: View {
                     }
                     .padding(24)
                 }
-                .frame(minWidth: 350, idealWidth: 390, maxWidth: 420)
-                .background(Color(red: 0.06, green: 0.06, blue: 0.07))
+                .frame(minWidth: 360, idealWidth: 400, maxWidth: 440)
+                .background(AppTheme.surface.opacity(0.65))
             }
         }
         .preferredColorScheme(.dark)
-        .background(Color(red: 0.035, green: 0.035, blue: 0.04))
+        .background(AppTheme.popoverBackground)
         .fileImporter(isPresented: $appModel.isImporting, allowedContentTypes: [.json, .commaSeparatedText, .plainText]) { result in
             if case let .success(url) = result {
                 appModel.importUsage(from: url)
@@ -58,44 +60,46 @@ struct StudioView: View {
 
     private var studioHeader: some View {
         HStack(spacing: 16) {
-            Text("Token Visualizer Studio")
-                .font(.system(size: 22, weight: .semibold))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Token Visualizer Studio")
+                    .font(.system(size: 20, weight: .semibold))
+                Text("Tower height = magnitude · strata = task mix · color = provider")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(AppTheme.labelSecondary)
+            }
 
             Spacer()
 
             rangeTabs
             providerTabs
 
-            Button("Controls") {
-                showingControls = true
-            }
-            .buttonStyle(.bordered)
+            Button("Controls") { showingControls = true }
+                .buttonStyle(.bordered)
         }
         .padding(.horizontal, 24)
-        .padding(.vertical, 18)
-        .background(Color(red: 0.045, green: 0.045, blue: 0.05))
+        .padding(.vertical, 16)
+        .background(AppTheme.surfaceElevated.opacity(0.85))
+        .overlay(alignment: .bottom) {
+            Divider().opacity(0.12)
+        }
     }
 
     private var sceneBadge: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(appModel.selectedProvider == .all ? "ALL PROVIDERS" : appModel.selectedProvider.rawValue.uppercased())
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .tracking(1.0)
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 6) {
+            AppTheme.sectionLabel(appModel.selectedProvider == .all ? "All providers" : appModel.selectedProvider.rawValue)
 
-            Text(appModel.totalCostText)
-                .font(.system(size: 36, weight: .medium, design: .monospaced))
+            AppTheme.studioHeroMetric(appModel.totalCostText)
 
             Text(appModel.taskBreakdownText)
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.labelSecondary)
                 .lineLimit(2)
         }
-        .padding(16)
-        .background(.black.opacity(0.32))
+        .padding(14)
+        .background(.black.opacity(0.42))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(.white.opacity(0.06), lineWidth: 1)
+                .strokeBorder(AppTheme.border, lineWidth: 1)
         }
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
@@ -112,19 +116,13 @@ private struct StudioControlsSheet: View {
 
             Text("Import or swap data sources without leaving the studio view.")
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.labelSecondary)
 
             HStack(spacing: 10) {
-                Button("Sample JSON") {
-                    appModel.loadBundledFixture(.json)
-                }
-                .buttonStyle(.borderedProminent)
-
-                Button("Sample CSV") {
-                    appModel.loadBundledFixture(.csv)
-                }
-                .buttonStyle(.bordered)
-
+                Button("Sample JSON") { appModel.loadBundledFixture(.json) }
+                    .buttonStyle(.borderedProminent)
+                Button("Sample CSV") { appModel.loadBundledFixture(.csv) }
+                    .buttonStyle(.bordered)
                 Button("Import Data") {
                     appModel.isImporting = true
                     dismiss()
@@ -132,10 +130,8 @@ private struct StudioControlsSheet: View {
                 .buttonStyle(.bordered)
             }
 
-            Button("Use Demo Data") {
-                appModel.restoreDemoData()
-            }
-            .buttonStyle(.bordered)
+            Button("Use Demo Data") { appModel.restoreDemoData() }
+                .buttonStyle(.bordered)
 
             Spacer()
         }
@@ -152,20 +148,15 @@ private struct UsageTimelinePanel: View {
         let bucketStart: Date
         let provider: Provider
         let tokens: Int
-
         var id: String { "\(provider.rawValue)-\(bucketStart.timeIntervalSince1970)" }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("TIMELINE")
-                    .font(.system(size: 10, weight: .bold, design: .monospaced))
-                    .tracking(1.0)
-                    .foregroundStyle(.secondary)
-
-                Text("\(appModel.totalTokensText) tokens")
-                    .font(.system(size: 28, weight: .medium, design: .monospaced))
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                AppTheme.sectionLabel("Timeline")
+                AppTheme.studioHeroMetric(appModel.totalTokensText)
+                    .font(.system(size: 26, weight: .light, design: .rounded))
 
                 HStack {
                     Text(appModel.usageDeltaText)
@@ -173,7 +164,7 @@ private struct UsageTimelinePanel: View {
                     Text("≈ " + appModel.totalCostText)
                 }
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.labelSecondary)
             }
 
             Chart(chartEntries) { entry in
@@ -198,23 +189,34 @@ private struct UsageTimelinePanel: View {
                         if let date = value.as(Date.self) {
                             Text(axisLabel(for: date))
                                 .font(.system(size: 10, weight: .medium, design: .monospaced))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(AppTheme.labelSecondary)
                         }
                     }
                 }
             }
-            .chartYAxis(.hidden)
+            .chartYAxis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                        .foregroundStyle(.white.opacity(0.05))
+                    AxisValueLabel {
+                        if let count = value.as(Int.self) {
+                            Text(count.formatted(.number.notation(.compactName)))
+                                .font(.system(size: 9, weight: .medium, design: .monospaced))
+                                .foregroundStyle(AppTheme.labelTertiary)
+                        }
+                    }
+                }
+            }
             .chartLegend(.hidden)
-            .frame(height: 190)
+            .frame(height: 200)
 
             Text(appModel.peakUsageText)
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.labelSecondary)
                 .lineLimit(2)
         }
         .padding(18)
-        .background(.white.opacity(0.04))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(AppTheme.cardBackground())
     }
 
     private var chartEntries: [ChartEntry] {
@@ -227,23 +229,17 @@ private struct UsageTimelinePanel: View {
 
     private var axisStride: AxisMarkValues {
         switch appModel.selectedRange {
-        case .today:
-            .stride(by: .hour, count: 6)
-        case .week:
-            .stride(by: .day)
-        case .month:
-            .stride(by: .day, count: 5)
+        case .today: .stride(by: .hour, count: 6)
+        case .week: .stride(by: .day)
+        case .month: .stride(by: .day, count: 5)
         }
     }
 
     private func axisLabel(for date: Date) -> String {
         switch appModel.selectedRange {
-        case .today:
-            date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)))
-        case .week:
-            date.formatted(.dateTime.weekday(.abbreviated))
-        case .month:
-            date.formatted(.dateTime.day())
+        case .today: date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)))
+        case .week: date.formatted(.dateTime.weekday(.abbreviated))
+        case .month: date.formatted(.dateTime.day())
         }
     }
 }
@@ -255,15 +251,11 @@ private struct ModelUsageRow: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.provider.displayName.uppercased())
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundStyle(.secondary)
+                    AppTheme.sectionLabel(model.provider.displayName)
                     Text(model.name)
                         .font(.system(size: 15, weight: .medium))
                 }
-
                 Spacer()
-
                 Text(model.cost.formatted(.currency(code: "USD")))
                     .font(.system(size: 13, weight: .semibold, design: .monospaced))
             }
@@ -275,8 +267,7 @@ private struct ModelUsageRow: View {
             }
         }
         .padding(14)
-        .background(.white.opacity(0.04))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(AppTheme.cardBackground(cornerRadius: 12))
     }
 }
 
@@ -286,9 +277,7 @@ private struct StudioMetric: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label.uppercased())
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .foregroundStyle(.secondary)
+            AppTheme.sectionLabel(label)
             Text(value)
                 .font(.system(size: 12, weight: .semibold, design: .monospaced))
         }
@@ -305,12 +294,12 @@ private extension StudioView {
                     }
                 }
                 .buttonStyle(.plain)
-                .font(.system(size: 10, weight: appModel.selectedProvider == provider ? .semibold : .medium, design: .monospaced))
+                .font(.system(size: 10, weight: appModel.selectedProvider == provider ? .semibold : .medium))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
                 .background(appModel.selectedProvider == provider ? providerTint(for: provider) : .white.opacity(0.04))
                 .clipShape(Capsule())
-                .foregroundStyle(appModel.selectedProvider == provider ? .primary : .secondary)
+                .foregroundStyle(appModel.selectedProvider == provider ? .primary : AppTheme.labelSecondary)
             }
         }
     }
@@ -325,18 +314,14 @@ private extension StudioView {
                 }
                 .buttonStyle(.plain)
                 .font(.system(size: 11, weight: appModel.selectedRange == range ? .semibold : .regular, design: .monospaced))
-                .foregroundStyle(appModel.selectedRange == range ? .primary : .secondary)
+                .foregroundStyle(appModel.selectedRange == range ? .primary : AppTheme.labelSecondary)
             }
         }
     }
 
     var providerPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("PROVIDERS")
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .tracking(1.0)
-                .foregroundStyle(.secondary)
-
+            AppTheme.sectionLabel("Providers")
             ForEach(appModel.providerSummaries) { summary in
                 ProviderStudioRow(summary: summary, share: providerShare(for: summary))
             }
@@ -345,49 +330,32 @@ private extension StudioView {
 
     var taskPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("TASK MATERIALS")
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .tracking(1.0)
-                .foregroundStyle(.secondary)
+            AppTheme.sectionLabel("Task materials")
 
-            ForEach(appModel.snapshot.tasks.prefix(4)) { task in
+            ForEach(appModel.snapshot.tasks.prefix(6)) { task in
                 HStack(spacing: 12) {
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
-                        .fill(.white.opacity(0.85))
-                        .frame(width: 18, height: 18)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                .strokeBorder(.white.opacity(0.10), lineWidth: 1)
-                        }
-                        .opacity(Double(1.0 - task.kind.roughnessValue * 0.45))
-
+                    TaskMaterialSwatch(task: task.kind, size: 20)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(task.kind.rawValue.uppercased())
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        Text(task.kind.rawValue)
+                            .font(.system(size: 12, weight: .semibold))
                         Text(task.kind.materialName)
                             .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppTheme.labelSecondary)
                     }
-
                     Spacer()
-
                     Text("\(Int((task.share * 100).rounded()))%")
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(AppTheme.labelSecondary)
                 }
             }
         }
         .padding(18)
-        .background(.white.opacity(0.035))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(AppTheme.cardBackground())
     }
 
     var modelsPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("MODELS")
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .tracking(1.0)
-                .foregroundStyle(.secondary)
-
+            AppTheme.sectionLabel("Models")
             ForEach(appModel.snapshot.models) { model in
                 ModelUsageRow(model: model)
             }
@@ -398,11 +366,11 @@ private extension StudioView {
         VStack(alignment: .leading, spacing: 6) {
             Text(appModel.dataSourceLabel)
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.labelSecondary)
             if let importMessage = appModel.importMessage {
                 Text(importMessage)
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.labelTertiary)
                     .lineLimit(2)
             }
         }
@@ -416,16 +384,11 @@ private extension StudioView {
 
     func providerTint(for filter: ProviderFilter) -> Color {
         switch filter {
-        case .all:
-            .white.opacity(0.14)
-        case .openAI:
-            Provider.openAI.accentColor.opacity(0.22)
-        case .anthropic:
-            Provider.anthropic.accentColor.opacity(0.22)
-        case .cursor:
-            Provider.cursor.accentColor.opacity(0.22)
-        case .google:
-            Provider.google.accentColor.opacity(0.22)
+        case .all: .white.opacity(0.14)
+        case .openAI: Provider.openAI.accentColor.opacity(0.22)
+        case .anthropic: Provider.anthropic.accentColor.opacity(0.22)
+        case .cursor: Provider.cursor.accentColor.opacity(0.22)
+        case .google: Provider.google.accentColor.opacity(0.22)
         }
     }
 }
@@ -437,8 +400,8 @@ private struct ProviderStudioRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(summary.provider.displayName.uppercased())
-                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                Text(summary.provider.displayName)
+                    .font(.system(size: 12, weight: .semibold))
                 Spacer()
                 Text(summary.cost.formatted(.currency(code: "USD")))
                     .font(.system(size: 12, weight: .semibold, design: .monospaced))
@@ -447,8 +410,7 @@ private struct ProviderStudioRow: View {
             HStack(spacing: 10) {
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(.white.opacity(0.06))
+                        Capsule().fill(.white.opacity(0.06))
                         Capsule()
                             .fill(summary.provider.accentColor)
                             .frame(width: max(16, geometry.size.width * share))
@@ -458,7 +420,7 @@ private struct ProviderStudioRow: View {
 
                 Text(summary.tokens.formatted(.number.notation(.compactName)))
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.labelSecondary)
                     .frame(width: 58, alignment: .trailing)
             }
         }

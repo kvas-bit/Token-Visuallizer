@@ -8,16 +8,29 @@ struct MenuBarRootView: View {
     var body: some View {
         @Bindable var appModel = appModel
 
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 0) {
             header
-            rangeStrip
-            hero
-            providerList
-            footer
+                .padding(.horizontal, 20)
+                .padding(.top, 18)
+                .padding(.bottom, 14)
+
+            Divider().opacity(0.12)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    sculpturePreview
+                    metricsBlock
+                    rangeStrip
+                    providerList
+                    taskLegend
+                    footer
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+            }
         }
-        .padding(18)
-        .frame(width: 280)
-        .background(Color(red: 0.04, green: 0.04, blue: 0.05))
+        .frame(width: 380, height: 520)
+        .background(AppTheme.popoverBackground)
         .preferredColorScheme(.dark)
         .fileImporter(isPresented: $appModel.isImporting, allowedContentTypes: [.json, .commaSeparatedText, .plainText]) { result in
             if case let .success(url) = result {
@@ -27,89 +40,126 @@ struct MenuBarRootView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("TOKEN VISUALIZER")
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .tracking(1.0)
-                .foregroundStyle(.secondary)
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 2) {
+                AppTheme.sectionLabel("Token Visualizer")
+                Text("Usage sculpture")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(AppTheme.labelSecondary)
+            }
 
             Spacer()
 
-            Button("Sample") {
-                appModel.loadBundledFixture(.json)
-            }
-            .buttonStyle(.plain)
-            .font(.system(size: 10, weight: .medium, design: .monospaced))
-            .foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                Button("Sample") { appModel.loadBundledFixture(.json) }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(AppTheme.labelSecondary)
 
-            Button("Import") {
-                appModel.isImporting = true
+                Button("Import") { appModel.isImporting = true }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.primary)
             }
-            .buttonStyle(.plain)
+        }
+    }
+
+    private var sculpturePreview: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            AppTheme.sectionLabel("Sculpture")
+
+            InteractiveVisualizationScene(
+                snapshot: appModel.snapshot,
+                defaultCameraDistance: 14,
+                showsTaskLabels: true,
+                allowsCameraControl: true,
+                showsControls: true,
+                showsAutoRotate: true
+            )
+            .id("\(appModel.selectedRange)-\(appModel.selectedProvider)-\(appModel.snapshot.totalTokens)")
+            .frame(height: 168)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(AppTheme.border, lineWidth: 1)
+            }
+            .background(AppTheme.canvasGradient())
+
+            Text("Drag to orbit · scroll to zoom · tower height = usage")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(AppTheme.labelTertiary)
+        }
+    }
+
+    private var metricsBlock: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            AppTheme.heroMetric(appModel.totalCostText)
+
+            Text("\(appModel.totalTokensText) tokens  ·  \(appModel.cachedTokensText) cached")
+                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .foregroundStyle(AppTheme.labelSecondary)
+
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.06))
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [.white.opacity(0.55), .white.opacity(0.92)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: max(24, geometry.size.width * appModel.costContextFraction))
+                }
+            }
+            .frame(height: 6)
+
+            HStack {
+                Text(appModel.usageDeltaText)
+                Spacer()
+                Text(appModel.dataSourceLabel)
+                    .lineLimit(1)
+            }
             .font(.system(size: 10, weight: .medium, design: .monospaced))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(AppTheme.labelTertiary)
         }
     }
 
     private var rangeStrip: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 0) {
             ForEach(TimeRange.allCases) { range in
                 Button {
                     withAnimation(.easeInOut(duration: 0.18)) {
                         appModel.selectedRange = range
                     }
                 } label: {
-                    Text(range.rawValue.uppercased())
-                        .font(.system(size: 11, weight: appModel.selectedRange == range ? .semibold : .regular, design: .monospaced))
-                        .foregroundStyle(appModel.selectedRange == range ? .primary : .secondary)
+                    Text(range.rawValue)
+                        .font(.system(size: 12, weight: appModel.selectedRange == range ? .semibold : .medium))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(appModel.selectedRange == range ? .white.opacity(0.10) : .clear)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
                 .buttonStyle(.plain)
+                .foregroundStyle(appModel.selectedRange == range ? .primary : AppTheme.labelSecondary)
             }
         }
-    }
-
-    private var hero: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(appModel.totalCostText)
-                .font(.system(size: 50, weight: .medium, design: .monospaced))
-                .contentTransition(.numericText())
-
-            Text("\(appModel.totalTokensText) tokens  ·  \(appModel.cachedTokensText) cached")
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
-                .foregroundStyle(.secondary)
-
-            VStack(alignment: .leading, spacing: 8) {
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(.white.opacity(0.07))
-                        Capsule()
-                            .fill(Color.white.opacity(0.92))
-                            .frame(width: max(20, geometry.size.width * appModel.costContextFraction))
-                    }
-                }
-                .frame(height: 7)
-
-                HStack {
-                    Text(appModel.usageDeltaText)
-                        .font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text(appModel.dataSourceLabel)
-                        .font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-        }
+        .padding(4)
+        .background(.white.opacity(0.04))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     private var providerList: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
+            AppTheme.sectionLabel("Providers")
+
             ForEach(appModel.providerSummaries) { summary in
                 Button {
                     withAnimation(.easeInOut(duration: 0.18)) {
-                        appModel.selectedProvider = appModel.selectedProvider.rawValue == summary.provider.rawValue ? .all : ProviderFilter(rawValue: summary.provider.rawValue) ?? .all
+                        appModel.selectedProvider = appModel.selectedProvider.rawValue == summary.provider.rawValue
+                            ? .all
+                            : ProviderFilter(rawValue: summary.provider.rawValue) ?? .all
                     }
                 } label: {
                     ProviderBarRow(
@@ -125,28 +175,57 @@ struct MenuBarRootView: View {
         }
     }
 
+    private var taskLegend: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            AppTheme.sectionLabel("Task strata")
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                ForEach(appModel.snapshot.tasks.prefix(4)) { task in
+                    HStack(spacing: 8) {
+                        TaskMaterialSwatch(task: task.kind, size: 14)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(task.kind.rawValue)
+                                .font(.system(size: 10, weight: .semibold))
+                            Text(task.kind.materialName)
+                                .font(.system(size: 9, weight: .medium))
+                                .foregroundStyle(AppTheme.labelTertiary)
+                        }
+                        Spacer(minLength: 0)
+                        Text("\(Int((task.share * 100).rounded()))%")
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(AppTheme.labelSecondary)
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background(AppTheme.cardBackground(cornerRadius: 12))
+    }
+
     private var footer: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let importMessage = appModel.importMessage {
-                Text(importMessage.uppercased())
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                Text(importMessage)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(AppTheme.labelSecondary)
+                    .lineLimit(2)
             }
 
             Text(appModel.peakUsageText)
                 .font(.system(size: 10, weight: .medium, design: .monospaced))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.labelTertiary)
                 .lineLimit(2)
 
             HStack {
                 Spacer()
-                Button("Open Studio") {
+                Button {
                     openWindow(id: "studio")
+                } label: {
+                    Label("Open Studio", systemImage: "arrow.up.forward.square")
+                        .font(.system(size: 11, weight: .semibold))
                 }
-                .buttonStyle(.plain)
-                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                .foregroundStyle(.primary)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
             }
         }
     }
@@ -169,41 +248,40 @@ private struct ProviderBarRow: View {
             HStack(spacing: 8) {
                 Circle()
                     .fill(provider.accentColor)
-                    .frame(width: 7, height: 7)
+                    .frame(width: 8, height: 8)
 
-                Text(provider.displayName.uppercased())
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                Text(provider.displayName)
+                    .font(.system(size: 12, weight: .semibold))
 
                 Spacer()
 
                 Text(cost.formatted(.currency(code: "USD")))
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
             }
 
             HStack(spacing: 10) {
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(.white.opacity(0.06))
+                        Capsule().fill(.white.opacity(0.06))
                         Capsule()
                             .fill(provider.accentColor)
-                            .frame(width: max(14, geometry.size.width * share))
+                            .frame(width: max(16, geometry.size.width * share))
                     }
                 }
-                .frame(height: 6)
+                .frame(height: 5)
 
                 Text(tokens.formatted(.number.notation(.compactName)))
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 48, alignment: .trailing)
+                    .foregroundStyle(AppTheme.labelSecondary)
+                    .frame(width: 52, alignment: .trailing)
             }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(isSelected ? provider.accentColor.opacity(0.13) : .white.opacity(0.035))
+        .background(isSelected ? provider.accentColor.opacity(0.14) : .white.opacity(0.03))
         .overlay {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(.white.opacity(isSelected ? 0.06 : 0.03), lineWidth: 1)
+                .strokeBorder(isSelected ? provider.accentColor.opacity(0.35) : AppTheme.borderSubtle, lineWidth: 1)
         }
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }

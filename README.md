@@ -109,16 +109,21 @@ These can be used to verify import behavior quickly.
 The current prototype has been verified locally with:
 
 - `xcodegen generate`
-- `xcodebuild ... build`
-- `xcodebuild ... test`
-- direct launch of the built `.app`
+- `xcodebuild ... build` (exit 0)
+- `xcodebuild ... test` (2 tests, exit 0)
+- direct launch of the built `.app` (process stays running)
 
 Known environment note:
 
 - Xcode prints a `CoreSimulator is out of date` warning on this machine, but it has not blocked macOS build, test, or launch.
 
-## Next Steps
+## Visual Design
 
-- tune the sculpture against real local token logs rather than only sample/demo distributions
-- refine the menu bar popover so task-material meaning is more legible at the smallest size
-- add optional adapters for real provider export formats if needed
+The sculpture follows the core mapping:
+
+- **Provider identity** — accent color and footprint shape (pillar, hex prism, chamfered block, shard)
+- **Magnitude** — tower height scales with token volume
+- **Task mix** — horizontal strata within each tower with material roughness/metalness
+- **Time** — timeline chart in Studio (Today / Week / Month buckets)
+
+Both the menu bar popover and Studio include an interactive 3D view with orbit drag, scroll zoom, zoom buttons, reset, and auto-rotate toggle.

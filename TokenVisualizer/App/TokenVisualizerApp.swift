@@ -8,7 +8,6 @@ struct TokenVisualizerApp: App {
         MenuBarExtra("Token Visualizer", systemImage: appModel.menuBarSymbolName) {
             MenuBarRootView()
                 .environment(appModel)
-                .frame(width: 420, height: 360)
         }
         .menuBarExtraStyle(.window)
 
