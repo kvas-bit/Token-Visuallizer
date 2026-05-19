@@ -10,6 +10,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     let store = UsageStore()
     let aggregator = UsageAggregator()
+    private var dataCollector: AutoDataCollector?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         logger.info("AppDelegate: applicationDidFinishLaunching")
@@ -18,6 +19,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         statusItemController = StatusItemController(store: store, aggregator: aggregator)
         logger.info("AppDelegate: status item created")
+
+        // Auto-collect from all AI tools immediately
+        dataCollector = AutoDataCollector(store: store)
+        dataCollector?.startAutoCollection()
+        logger.info("AppDelegate: auto data collection started")
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
