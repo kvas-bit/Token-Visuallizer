@@ -1,263 +1,76 @@
 import SwiftUI
 import AppKit
 
-/// Main menu bar popover view (380x540pt) showing token usage summary and quick actions.
-/// Displays time range selector, primary stats, provider breakdown, and action buttons.
+/// Main menu bar popover view (380x540pt).
+/// When opened: "bam, it's a visualization" — the 3D sculpture fills the entire popover.
+/// Thin translucent overlay controls float at the bottom.
 @MainActor
 struct MenuSurfaceView: View {
-    /// Store providing persistent event data
     let store: UsageStore
-
-    /// Pure aggregator for computing summaries
     let aggregator: UsageAggregator
 
-    /// Currently selected time range
     @State private var selectedRange: TimeRange = .today
-
-    /// Aggregated summary for current range
     @State private var summary: UsageSummary = UsageSummary.empty
-
-    /// Whether the import file panel is presented
     @State private var showingImportPanel = false
-
-    /// Whether the clear confirmation alert is shown
     @State private var showingClearConfirm = false
 
     var body: some View {
         ZStack {
-            DesignSystem.Colors.background
-                .ignoresSafeArea()
+            // Full-bleed 3D art piece — the sculpture fills entire 380x540pt
+            SculptureView(summary: summary)
+                .frame(width: 380, height: 540)
 
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
-                    // MARK: - Header
-                    headerView
+            // Thin translucent overlay at bottom
+            VStack(spacing: 4) {
+                Spacer()
 
-                    // MARK: - Time Range Selector
-                    timeRangeSelector
-
-                    if summary.isEmpty {
-                        // MARK: - Empty State
-                        emptyStateView
-                    } else {
-                        // MARK: - Primary Stats Grid
-                        primaryStatsGrid
-
-                        // MARK: - Mini Provider Bar
-                        if !summary.providers.isEmpty {
-                            MiniProviderBar(providers: summary.providers)
+                // Time range pills
+                HStack(spacing: 8) {
+                    ForEach(timeRangeOptions, id: \.self) { range in
+                        Button(action: { selectedRange = range }) {
+                            Text(range.displayString)
+                                .font(.system(size: 11, weight: .medium))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 5)
                         }
-
-                        // MARK: - Change Indicator
-                        changeIndicatorView
+                        .buttonStyle(TimeRangePillStyle(isSelected: selectedRange == range))
                     }
-
-                    Spacer()
-
-                    // MARK: - Action Buttons
-                    actionsSection
                 }
-                .padding(DesignSystem.Spacing.md)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(.ultraThinMaterial)
+                .cornerRadius(20)
+
+                // Action buttons
+                HStack(spacing: 8) {
+                    ActionButton(icon: "arrow.down.doc", label: "Import") {
+                        showingImportPanel = true
+                    }
+                    ActionButton(icon: "square.stack.3d.up", label: "Studio") {
+                        openStudio()
+                    }
+                    ActionButton(icon: "trash", label: "Clear") {
+                        showingClearConfirm = true
+                    }
+                    ActionButton(icon: "power", label: "Quit") {
+                        quitApp()
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(.ultraThinMaterial)
+                .cornerRadius(20)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
         .onAppear {
             updateSummary()
         }
+        .onChange(of: store.events.count) {
+            updateSummary()
+        }
         .onChange(of: selectedRange) {
             updateSummary()
-        }
-        .onChange(of: store.events) {
-            updateSummary()
-        }
-    }
-
-    // MARK: - Subviews
-
-    private var headerView: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
-            Text("TOKEN VISUALIZER")
-                .font(DesignSystem.Typography.caption)
-                .foregroundColor(DesignSystem.Colors.secondaryText)
-                .tracking(1.0)
-
-            HStack(spacing: DesignSystem.Spacing.sm) {
-                Image(systemName: "clock.fill")
-                    .font(.system(size: 10))
-                    .foregroundColor(DesignSystem.Colors.accent)
-
-                Text(formattedCurrentTime)
-                    .font(DesignSystem.Typography.caption)
-                    .foregroundColor(DesignSystem.Colors.text)
-            }
-        }
-    }
-
-    private var timeRangeSelector: some View {
-        HStack(spacing: DesignSystem.Spacing.sm) {
-            ForEach(timeRangeOptions, id: \.self) { range in
-                Button(action: { selectedRange = range }) {
-                    Text(range.displayString)
-                        .font(DesignSystem.Typography.caption)
-                        .padding(.horizontal, DesignSystem.Spacing.sm)
-                        .padding(.vertical, DesignSystem.Spacing.xs)
-                }
-                .buttonStyle(TimeRangeButtonStyle(isSelected: selectedRange == range))
-            }
-            Spacer()
-        }
-    }
-
-    private var primaryStatsGrid: some View {
-        VStack(spacing: DesignSystem.Spacing.md) {
-            // Top row: Total Tokens & Cost
-            HStack(spacing: DesignSystem.Spacing.md) {
-                StatCard(
-                    label: "Total Tokens",
-                    value: summary.totalTokens.formattedTokens,
-                    sublabel: "\(summary.totalInputTokens.formattedTokens) input"
-                )
-
-                StatCard(
-                    label: "Estimated Cost",
-                    value: summary.totalCost.formattedCost,
-                    sublabel: "\(summary.eventCount) events",
-                    valueColor: .green
-                )
-            }
-
-            // Bottom row: Provider & Task
-            HStack(spacing: DesignSystem.Spacing.md) {
-                if let provider = summary.dominantProvider {
-                    StatCard(
-                        label: "Top Provider",
-                        value: provider,
-                        sublabel: providerPercentage(provider),
-                        accentColor: DesignSystem.Colors.providerColor(provider)
-                    )
-                } else {
-                    StatCard(
-                        label: "Top Provider",
-                        value: "—",
-                        sublabel: "No data"
-                    )
-                }
-
-                if let task = summary.dominantTask {
-                    StatCard(
-                        label: "Top Task",
-                        value: task.capitalized,
-                        sublabel: taskPercentage(task),
-                        accentColor: DesignSystem.Colors.taskColor(task)
-                    )
-                } else {
-                    StatCard(
-                        label: "Top Task",
-                        value: "—",
-                        sublabel: "No data"
-                    )
-                }
-            }
-        }
-    }
-
-    private var changeIndicatorView: some View {
-        HStack(spacing: DesignSystem.Spacing.sm) {
-            Image(systemName: summary.changePercent >= 0 ? "arrow.up.right" : "arrow.down.right")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(summary.changePercent >= 0 ? .green : .red)
-
-            Text(String(format: "%.0f%%", abs(summary.changePercent)))
-                .font(DesignSystem.Typography.caption)
-                .foregroundColor(summary.changePercent >= 0 ? .green : .red)
-
-            Text("vs previous period")
-                .font(DesignSystem.Typography.caption)
-                .foregroundColor(DesignSystem.Colors.secondaryText)
-
-            Spacer()
-        }
-        .padding(.horizontal, DesignSystem.Spacing.sm)
-        .padding(.vertical, DesignSystem.Spacing.xs)
-        .background(DesignSystem.Colors.secondaryBackground)
-        .cornerRadius(DesignSystem.CornerRadius.sm)
-    }
-
-    private var emptyStateView: some View {
-        VStack(spacing: DesignSystem.Spacing.md) {
-            Image(systemName: "doc.text.image")
-                .font(.system(size: 32))
-                .foregroundColor(DesignSystem.Colors.secondaryText)
-
-            VStack(spacing: DesignSystem.Spacing.xs) {
-                Text("No Token Data")
-                    .font(DesignSystem.Typography.headline)
-                    .foregroundColor(DesignSystem.Colors.text)
-
-                Text("Import a JSON or CSV file to begin tracking your AI token usage.")
-                    .font(DesignSystem.Typography.body)
-                    .foregroundColor(DesignSystem.Colors.secondaryText)
-                    .lineLimit(3)
-                    .multilineTextAlignment(.center)
-            }
-
-            HStack(spacing: DesignSystem.Spacing.md) {
-                Button(action: loadSampleData) {
-                    Label("Load Sample", systemImage: "sparkles")
-                        .font(DesignSystem.Typography.caption)
-                }
-                .buttonStyle(.bordered)
-
-                Button(action: { showingImportPanel = true }) {
-                    Label("Import File", systemImage: "doc.badge.plus")
-                        .font(DesignSystem.Typography.caption)
-                }
-                .buttonStyle(.borderedProminent)
-            }
-
-            Spacer()
-        }
-        .frame(maxHeight: .infinity)
-        .padding(.vertical, DesignSystem.Spacing.lg)
-    }
-
-    private var actionsSection: some View {
-        VStack(spacing: DesignSystem.Spacing.sm) {
-            Divider()
-                .padding(.vertical, DesignSystem.Spacing.sm)
-
-            HStack(spacing: DesignSystem.Spacing.sm) {
-                Button(action: { showingImportPanel = true }) {
-                    Image(systemName: "arrow.down.doc")
-                        .frame(width: 16)
-                    Text("Import")
-                }
-                .buttonStyle(.bordered)
-                .help("Import JSON or CSV file")
-
-                Button(action: openStudio) {
-                    Image(systemName: "chart.bar.xaxis")
-                        .frame(width: 16)
-                    Text("Studio")
-                }
-                .buttonStyle(.bordered)
-                .help("Open analytics studio")
-
-                Button(action: { showingClearConfirm = true }) {
-                    Image(systemName: "trash")
-                        .frame(width: 16)
-                }
-                .buttonStyle(.bordered)
-                .help("Clear all data")
-
-                Spacer()
-
-                Button(action: quitApp) {
-                    Image(systemName: "power")
-                        .frame(width: 16)
-                }
-                .buttonStyle(.bordered)
-                .help("Quit app")
-            }
         }
         .fileImporter(
             isPresented: $showingImportPanel,
@@ -270,7 +83,7 @@ struct MenuSurfaceView: View {
                 store.clearAll()
             }
         } message: {
-            Text("This will permanently delete all imported token usage data. This action cannot be undone.")
+            Text("This will permanently delete all token usage data. This action cannot be undone.")
         }
     }
 
@@ -296,9 +109,7 @@ struct MenuSurfaceView: View {
 
             do {
                 let data = try Data(contentsOf: url)
-                let isJSON = url.pathExtension.lowercased() == "json"
-
-                if isJSON {
+                if url.pathExtension.lowercased() == "json" {
                     let parser = JSONUsageParser()
                     let result = await parser.parse(data: data, source: url.lastPathComponent)
                     store.importEvents(result.events, errors: result.errors)
@@ -313,10 +124,6 @@ struct MenuSurfaceView: View {
         }
     }
 
-    private func loadSampleData() {
-        store.addSampleData()
-    }
-
     private func openStudio() {
         NotificationCenter.default.post(name: NSNotification.Name("openStudio"), object: nil)
     }
@@ -325,126 +132,63 @@ struct MenuSurfaceView: View {
         NSApp.terminate(nil)
     }
 
-    private func providerPercentage(_ provider: String) -> String {
-        guard let agg = summary.providers.first(where: { $0.provider == provider }) else {
-            return "0%"
-        }
-        return agg.percentage.formattedPercent
-    }
-
-    private func taskPercentage(_ task: String) -> String {
-        guard let agg = summary.tasks.first(where: { $0.task == task }) else {
-            return "0%"
-        }
-        return agg.percentage.formattedPercent
-    }
-
-    private var formattedCurrentTime: String {
-        let formatter = DateFormatter()
-        formatter.timeStyle = .short
-        return formatter.string(from: Date.now)
-    }
-
-    private let timeRangeOptions: [TimeRange] = [
-        .today,
-        .last7Days,
-        .last30Days,
-    ]
+    private let timeRangeOptions: [TimeRange] = [.today, .last7Days, .last30Days]
 }
 
-// MARK: - Stat Card Component
+// MARK: - Action Button
 
-private struct StatCard: View {
+private struct ActionButton: View {
+    let icon: String
     let label: String
-    let value: String
-    let sublabel: String
-    var valueColor: Color = .primary
-    var accentColor: Color? = nil
+    let action: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
-            Text(label)
-                .font(DesignSystem.Typography.caption)
-                .foregroundColor(DesignSystem.Colors.secondaryText)
-
-            if accentColor != nil {
-                HStack(spacing: DesignSystem.Spacing.xs) {
-                    Circle()
-                        .fill(accentColor ?? .clear)
-                        .frame(width: 4, height: 4)
-
-                    Text(value)
-                        .font(DesignSystem.Typography.mediumNumber)
-                        .foregroundColor(valueColor)
-                }
-            } else {
-                Text(value)
-                    .font(DesignSystem.Typography.mediumNumber)
-                    .foregroundColor(valueColor)
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 10))
+                Text(label)
+                    .font(.system(size: 10, weight: .medium))
             }
-
-            Text(sublabel)
-                .font(DesignSystem.Typography.caption)
-                .foregroundColor(DesignSystem.Colors.tertiaryText)
-                .lineLimit(1)
+            .foregroundColor(.primary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(DesignSystem.Spacing.sm)
-        .background(DesignSystem.Colors.secondaryBackground)
-        .cornerRadius(DesignSystem.CornerRadius.sm)
+        .buttonStyle(.plain)
     }
 }
 
-// MARK: - Time Range Button Style
+// MARK: - Time Range Pill Style
 
-private struct TimeRangeButtonStyle: ButtonStyle {
+private struct TimeRangePillStyle: ButtonStyle {
     let isSelected: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundColor(isSelected ? .white : DesignSystem.Colors.text)
+            .foregroundColor(isSelected ? Color.white : Color.primary.opacity(0.8))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 5)
             .background(
                 Capsule()
-                    .fill(isSelected ? DesignSystem.Colors.accent : DesignSystem.Colors.secondaryBackground)
+                    .fill(isSelected ? Color.accentColor : Color.clear)
             )
-            .opacity(configuration.isPressed ? 0.8 : 1.0)
+            .opacity(configuration.isPressed ? 0.7 : 1.0)
     }
 }
 
 // MARK: - TimeRange Extension
 
-extension TimeRange: Equatable {
+extension TimeRange {
     var displayString: String {
         switch self {
-        case .today:
-            return "Today"
-        case .yesterday:
-            return "Yesterday"
-        case .last7Days:
-            return "7 Days"
-        case .weekToDate:
-            return "Week"
-        case .monthToDate:
-            return "Month"
-        case .last30Days:
-            return "30 Days"
-        case .custom:
-            return "Custom"
-        }
-    }
-
-    static func == (lhs: TimeRange, rhs: TimeRange) -> Bool {
-        switch (lhs, rhs) {
-        case (.today, .today): return true
-        case (.yesterday, .yesterday): return true
-        case (.last7Days, .last7Days): return true
-        case (.weekToDate, .weekToDate): return true
-        case (.monthToDate, .monthToDate): return true
-        case (.last30Days, .last30Days): return true
-        case (.custom(let ls, let le), .custom(let rs, let re)):
-            return ls == rs && le == re
-        default:
-            return false
+        case .today: return "Today"
+        case .yesterday: return "Yesterday"
+        case .last7Days: return "7 Days"
+        case .weekToDate: return "Week"
+        case .monthToDate: return "Month"
+        case .last30Days: return "30 Days"
+        case .allTime: return "All Time"
+        case .custom: return "Custom"
         }
     }
 }
@@ -452,7 +196,6 @@ extension TimeRange: Equatable {
 // MARK: - UsageSummary Extension
 
 extension UsageSummary {
-    /// Empty summary for initial state or error conditions.
     static let empty = UsageSummary(
         totalTokens: 0,
         totalInputTokens: 0,
@@ -474,7 +217,6 @@ extension UsageSummary {
 }
 
 #Preview {
-    @State var store = UsageStore()
-    return MenuSurfaceView(store: store, aggregator: UsageAggregator())
+    MenuSurfaceView(store: UsageStore(), aggregator: UsageAggregator())
         .frame(width: 380, height: 540)
 }

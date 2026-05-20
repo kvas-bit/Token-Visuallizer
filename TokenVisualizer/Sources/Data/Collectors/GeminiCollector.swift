@@ -39,7 +39,7 @@ struct GeminiCollector {
             events.append(UsageEvent(
                 timestamp: modDate,
                 provider: "Google",
-                model: "Gemini 2.0 Flash",
+                model: "Gemini 3.1 Pro",
                 inputTokens: inputEstimate,
                 outputTokens: outputEstimate,
                 cachedTokens: 0,
@@ -57,7 +57,7 @@ struct GeminiCollector {
     }
 
     private func estimatedCost(input: Int, output: Int) -> Double {
-        // Gemini 2.0 Flash: ~$0.075/1M input, $0.30/1M output
-        return (Double(input) * 0.075 + Double(output) * 0.30) / 1_000_000
+        // Gemini 3.1 Pro (May 2026): $0.70/MTok input, output FREE standard tier
+        return (Double(input) * 0.70 + Double(output) * 0.0) / 1_000_000
     }
 }

@@ -37,8 +37,8 @@ struct CodexCollector {
         guard let content = try? String(contentsOf: url, encoding: .utf8) else { return (nil, []) }
 
         var meta: [String: Any]?
-        var modelProvider = "OpenAI"
-        var model = "GPT-5"
+        var modelProvider = "openai"
+        var model = "GPT-4o"
         var sessionTimestamp: Date?
         var cwd = ""
         var events: [UsageEvent] = []
@@ -64,10 +64,8 @@ struct CodexCollector {
                 if let tsStr = payload["timestamp"] as? String {
                     sessionTimestamp = parseISO8601(tsStr)
                 }
-                // Infer model name
-                if modelProvider.lowercased().contains("openai") { model = "GPT-5" }
-                else if modelProvider.lowercased().contains("anthropic") { model = "Claude Sonnet" }
-                else { model = modelProvider }
+                // Infer model name based on provider
+                model = inferModel(provider: modelProvider)
             }
 
             if type_ == "event_msg",
@@ -117,6 +115,15 @@ struct CodexCollector {
         return (meta, events)
     }
 
+    private func inferModel(provider: String) -> String {
+        switch provider.lowercased() {
+        case "openai": return "GPT-5.3 Codex"
+        case "anthropic": return "Claude Sonnet 4.6"
+        case "google": return "Gemini 3.1 Pro"
+        default: return provider
+        }
+    }
+
     private func providerName(_ raw: String) -> String {
         switch raw.lowercased() {
         case "openai": return "OpenAI"
@@ -127,13 +134,22 @@ struct CodexCollector {
     }
 
     private func estimatedCost(provider: String, input: Int, cached: Int, output: Int) -> Double {
-        let (inputRate, outputRate): (Double, Double)
+        // Pricing per 1M tokens as of May 2026 (verified from platform.openai.com/docs/pricing)
+        let (inputRate, cacheReadRate, outputRate): (Double, Double, Double)
         switch provider.lowercased() {
-        case "openai": (inputRate, outputRate) = (2.5, 10.0)   // GPT-5 approximate
-        case "anthropic": (inputRate, outputRate) = (3.0, 15.0)
-        default: (inputRate, outputRate) = (1.0, 5.0)
+        case "openai":
+            // GPT-5.3 Codex: $1.75/MTok input, $0.175/MTok cache read, $14.00/MTok output
+            (inputRate, cacheReadRate, outputRate) = (1.75, 0.175, 14.0)
+        case "anthropic":
+            // Claude Sonnet 4.6: $3.00/MTok input, $0.30/MTok cache read, $15.00/MTok output
+            (inputRate, cacheReadRate, outputRate) = (3.0, 0.30, 15.0)
+        case "google":
+            // Gemini 3.1 Pro: $0.70/MTok input, output FREE (standard tier)
+            (inputRate, cacheReadRate, outputRate) = (0.70, 0.0, 0.0)
+        default:
+            (inputRate, cacheReadRate, outputRate) = (1.0, 0.1, 5.0)
         }
-        return (Double(input) * inputRate + Double(output) * outputRate) / 1_000_000
+        return (Double(input) * inputRate + Double(cached) * cacheReadRate + Double(output) * outputRate) / 1_000_000
     }
 
     private func inferTask(from cwd: String) -> String {

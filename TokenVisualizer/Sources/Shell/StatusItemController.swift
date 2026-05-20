@@ -4,21 +4,15 @@ import os.log
 @MainActor
 class StatusItemController {
     private let logger = Logger(subsystem: "com.tokenvisualizer.shell", category: "StatusItemController")
-
     private let statusItem: NSStatusItem
     private var popoverController: PopoverController?
-    private let store: UsageStore
-    private let aggregator: UsageAggregator
 
     init(store: UsageStore, aggregator: UsageAggregator) {
-        self.store = store
-        self.aggregator = aggregator
-
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
         if let button = statusItem.button {
-            if let sfSymbolImage = NSImage(systemSymbolName: "waveform.and.sparkles", accessibilityDescription: "Token Visualizer") {
-                button.image = sfSymbolImage
+            if let icon = NSImage(systemSymbolName: "waveform.and.sparkles", accessibilityDescription: "Token Visualizer") {
+                button.image = icon
                 button.image?.isTemplate = true
             } else {
                 button.title = "TV"

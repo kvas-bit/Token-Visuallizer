@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		04E58CB42B330F2E61F46CF0 /* PopoverController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28CA01C74356454F201A7174 /* PopoverController.swift */; };
+		AABB00112233445566778899 /* MapTileTextureLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABB001122334455667788EE /* MapTileTextureLoader.swift */; };
+		A1B2C3D4E5F67890AB1B2C3E /* ArtWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F67890AB1B2C3D /* ArtWindowController.swift */; };
 		1A77655F0FDED27028365A4E /* StudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2770C3CE002AEE881D62766 /* StudioView.swift */; };
 		1E29F069A63AD9A26246F194 /* MiniProviderBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AB8CCF83099717AC45EEF0F /* MiniProviderBar.swift */; };
 		20863A8A5E7893503A240C7F /* ClaudeCodeCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26608FFCA1F577EC7BE93837 /* ClaudeCodeCollector.swift */; };
@@ -34,6 +36,9 @@
 		D108A6B925DCF0A3F35B4DDB /* UsageParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B90D50F98ADB62E79F28428A /* UsageParserTests.swift */; };
 		D449EF92DC58C4DBD69E2987 /* SceneKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B20FE37A28B1389AE9D7BC03 /* SceneKit.framework */; };
 		E172DB44B42F8BE39D2E54E5 /* UsageAggregator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8951975968F98E4F43EBC77B /* UsageAggregator.swift */; };
+		AABB001122334455667788AA /* SFDataLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABB001122334455667788BB /* SFDataLoader.swift */; };
+		AABB001122334455667788CC /* HeroLandmarkBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABB001122334455667788DD /* HeroLandmarkBuilder.swift */; };
+		AABB00112233445566AABB00 /* SFCoordinateConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABB00112233445566AABB11 /* SFCoordinateConverter.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -47,6 +52,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A1B2C3D4E5F67890AB1B2C3D /* ArtWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtWindowController.swift; sourceTree = "<group>"; };
 		0577BB50043EFFB589C0550F /* StudioWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioWindowController.swift; sourceTree = "<group>"; };
 		06E7DC9F18A3E918EFB1A87C /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = QuartzCore.framework; sourceTree = "<group>"; };
 		153E80BBB13E9C8FFDAD4CA3 /* TokenSceneBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenSceneBuilder.swift; sourceTree = "<group>"; };
@@ -74,6 +80,10 @@
 		EA64C5D612E59E2EE461C996 /* sample-token-usage.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "sample-token-usage.json"; sourceTree = "<group>"; };
 		F2873C1873EF99B6BEB5B20A /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		F78E641DA8BDE0B48C42E962 /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem.swift; sourceTree = "<group>"; };
+		AABB001122334455667788BB /* SFDataLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFDataLoader.swift; sourceTree = "<group>"; };
+		AABB001122334455667788DD /* HeroLandmarkBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeroLandmarkBuilder.swift; sourceTree = "<group>"; };
+		AABB001122334455667788EE /* MapTileTextureLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapTileTextureLoader.swift; sourceTree = "<group>"; };
+		AABB00112233445566AABB11 /* SFCoordinateConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFCoordinateConverter.swift; sourceTree = "<group>"; };
 		FB5C18AC6A86F7D6D2E7E894 /* InsightGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightGenerator.swift; sourceTree = "<group>"; };
 		FC1192BFF79A33F9ACFDE180 /* StatusItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -178,6 +188,7 @@
 		86E74B4A7ED15F9BF25E141E /* Shell */ = {
 			isa = PBXGroup;
 			children = (
+				A1B2C3D4E5F67890AB1B2C3D /* ArtWindowController.swift */,
 				28CA01C74356454F201A7174 /* PopoverController.swift */,
 				FC1192BFF79A33F9ACFDE180 /* StatusItemController.swift */,
 				0577BB50043EFFB589C0550F /* StudioWindowController.swift */,
@@ -249,6 +260,10 @@
 			children = (
 				7436972429DABBC7305FFC95 /* SculptureView.swift */,
 				153E80BBB13E9C8FFDAD4CA3 /* TokenSceneBuilder.swift */,
+				AABB001122334455667788BB /* SFDataLoader.swift */,
+				AABB001122334455667788DD /* HeroLandmarkBuilder.swift */,
+				AABB001122334455667788EE /* MapTileTextureLoader.swift */,
+				AABB00112233445566AABB11 /* SFCoordinateConverter.swift */,
 			);
 			path = Visualization;
 			sourceTree = "<group>";
@@ -368,6 +383,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B00E4C97C406FC84E54E2EF4 /* AppDelegate.swift in Sources */,
+				A1B2C3D4E5F67890AB1B2C3E /* ArtWindowController.swift in Sources */,
 				5260E0275FBA71370320B3EB /* AutoDataCollector.swift in Sources */,
 				20863A8A5E7893503A240C7F /* ClaudeCodeCollector.swift in Sources */,
 				3DE5BF7DF5227A30BA91E02D /* CodexCollector.swift in Sources */,
@@ -388,6 +404,10 @@
 				4B672CEEC41CE76B2FCC4C6E /* UsageParser.swift in Sources */,
 				3996AA22657062B1AA48B930 /* UsageStore.swift in Sources */,
 				5A9472FA83AC63CA179E476F /* main.swift in Sources */,
+				AABB001122334455667788AA /* SFDataLoader.swift in Sources */,
+				AABB001122334455667788CC /* HeroLandmarkBuilder.swift in Sources */,
+				AABB00112233445566778899 /* MapTileTextureLoader.swift in Sources */,
+				AABB00112233445566AABB00 /* SFCoordinateConverter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

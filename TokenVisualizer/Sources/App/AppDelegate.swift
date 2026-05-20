@@ -6,6 +6,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private let logger = Logger(subsystem: "com.tokenvisualizer.app", category: "AppDelegate")
 
     private var statusItemController: StatusItemController?
+    var artWindowController: ArtWindowController?
     private var studioWindowController: StudioWindowController?
 
     let store = UsageStore()
@@ -24,16 +25,29 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         dataCollector = AutoDataCollector(store: store)
         dataCollector?.startAutoCollection()
         logger.info("AppDelegate: auto data collection started")
+
+        // Listen for openStudio notification from MenuSurfaceView
+        NotificationCenter.default.addObserver(
+            forName: NSNotification.Name("openStudio"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.showArtWindow()
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         return false
     }
 
-    func openStudio() {
-        if studioWindowController == nil {
-            studioWindowController = StudioWindowController(store: store, aggregator: aggregator)
+    func showArtWindow() {
+        if artWindowController == nil {
+            artWindowController = ArtWindowController(store: store, aggregator: aggregator)
         }
-        studioWindowController?.showWindow(nil)
+        artWindowController?.showWindow(nil)
+    }
+
+    func openStudio() {
+        showArtWindow()
     }
 }

@@ -50,7 +50,7 @@ struct CursorCollector {
 
             events.append(UsageEvent(
                 timestamp: modDate,
-                provider: "Anthropic",
+                provider: "Cursor",
                 model: "Claude Sonnet",
                 inputTokens: inputEstimate,
                 outputTokens: outputEstimate,

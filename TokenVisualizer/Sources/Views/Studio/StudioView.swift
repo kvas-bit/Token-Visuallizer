@@ -172,10 +172,22 @@ struct StudioView: View {
         } else {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: DesignSystem.Spacing.lg) {
-                    // Summary header
-                    summaryHeaderView
+                    // 3D Token Sculpture
+                    VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
+                        Text("TOKEN SCULPTURE")
+                            .font(DesignSystem.Typography.caption)
+                            .foregroundColor(DesignSystem.Colors.secondaryText)
+                            .tracking(0.5)
 
-                    // Provider breakdown
+                        SculptureView(summary: summary)
+                            .frame(height: 320)
+                            .cornerRadius(DesignSystem.CornerRadius.lg)
+                    }
+                    .padding(DesignSystem.Spacing.md)
+                    .background(DesignSystem.Colors.secondaryBackground)
+                    .cornerRadius(DesignSystem.CornerRadius.lg)
+
+                    // Summary header
                     if !summary.providers.isEmpty {
                         providerBreakdownView
                     }

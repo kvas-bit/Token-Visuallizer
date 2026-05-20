@@ -94,6 +94,7 @@ enum TimeRange: Sendable, Hashable {
     case weekToDate
     case monthToDate
     case last30Days
+    case allTime
     case custom(Date, Date)
 
     /// Returns (startDate, endDate) for this range relative to today.
@@ -132,6 +133,11 @@ enum TimeRange: Sendable, Hashable {
             let thirtyDaysAgo = calendar.date(byAdding: .day, value: -30, to: now)!
             let startOfThirtyDaysAgo = calendar.startOfDay(for: thirtyDaysAgo)
             return (startOfThirtyDaysAgo, endOfToday)
+
+        case .allTime:
+            // Return a date range that includes all historical data
+            let farPast = Date(timeIntervalSince1970: 0) // Epoch
+            return (farPast, endOfToday)
 
         case .custom(let start, let end):
             return (start, end)
